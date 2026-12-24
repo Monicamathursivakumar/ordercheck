@@ -39,14 +39,16 @@ local administrator requests.
 
 ## Demo accounts
 
-The login page provides local demonstration links for Employee, Manager and Administrator. Seeded credentials use:
+The login page provides demonstration links for Employee, Manager and Administrator. Seeded credentials use:
 
 - employee@ordercheck.local
 - manager@ordercheck.local
 - administrator@ordercheck.local
 - Password: `OrderCheck123!`
 
-Demo login is enabled for local development only.
+These shared accounts are for demonstration only. Anyone who can access the
+public Vercel demo can use all three roles, including Administrator. The demo
+database is temporary; never enter real data.
 
 ## Verification
 
@@ -58,10 +60,10 @@ See `docs/` for business rules, API documentation, database schema, architecture
 
 ## Vercel demo deployment
 
-Vercel serves the Flask app from `api/index.py`. Set a strong `SECRET_KEY` in
-the Vercel project environment before deployment. Demo login is disabled by
-default on Vercel; do not seed the local demonstration accounts into a public
-deployment. The default Vercel database is SQLite under `/tmp` and is
-temporary, so this deployment is for browsing only and must not store real or
-persistent purchase records. Configure a managed database through `DATABASE_URL`
-before using the app for persistent data.
+Vercel serves the Flask app from `api/index.py`. Set a strong `SECRET_KEY` and
+`ORDERCHECK_DEMO_LOGIN=1` in the Vercel project environment. The app seeds its
+fictional demonstration data when the Vercel function starts. The default
+database is SQLite under `/tmp`, so changes are temporary and can be reset when
+Vercel restarts the function. All demo roles, including Administrator, are
+public; do not use real or persistent purchase records. Configure a managed
+database through `DATABASE_URL` before using the app for persistent data.

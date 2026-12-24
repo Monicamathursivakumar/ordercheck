@@ -31,3 +31,24 @@ def test_vercel_requires_a_configured_secret_key(monkeypatch):
                 importlib.reload(config)
     finally:
         importlib.reload(config)
+
+
+def test_demo_seed_creates_all_demo_roles_once(app):
+    from app.models.core import User
+    from scripts.seed_data import seed_demo_data
+
+    assert seed_demo_data(app) is True
+    with app.app_context():
+        users = User.query.filter(
+            User.email.in_([
+                "employee@ordercheck.local",
+                "manager@ordercheck.local",
+                "administrator@ordercheck.local",
+            ])
+        ).all()
+        assert {user.role.name for user in users} == {
+            "Employee",
+            "Manager",
+            "Administrator",
+        }
+    assert seed_demo_data(app) is False
