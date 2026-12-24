@@ -1,88 +1,123 @@
 # OrderCheck
 
-**A procurement and purchase-authorization demo built with Flask.** Browse a fictional product catalogue, submit purchase requests, and explore budget-aware, role-based approval workflows.
+**IT procurement and purchase approvals, tested from checkout to final decision.**
 
-[Open the live demo](https://ordercheck-six.vercel.app/login) · [View the source on GitHub](https://github.com/Monicamathursivakumar/ordercheck)
+OrderCheck is a Flask application for a fictional organisation. Employees request equipment, Managers review purchases, and Administrators configure approval policies. The application tracks the effects of each decision on department budgets and available stock.
 
-> **Public demo notice:** Employee, Manager, and Administrator demo access is available to anyone. Accounts and data are shared, fictional, temporary, and may be changed or reset at any time. Never enter real personal, business, or confidential information.
+[Try the live demo](https://ordercheck-six.vercel.app/login) · [Review the final test summary](./FINAL_TEST_SUMMARY.md) · [Inspect the test suite](./tests/) · [Run locally](#run-locally) · [Run the automated tests](#run-the-automated-tests)
 
-## Contents
+> **Public demo:** Anyone can explore the Employee, Manager, and Administrator roles. Use fictional data only. Other visitors may see or change demo records. Data can disappear or differ between serverless instances. Use a local installation for repeatable tests.
 
-- [Highlights](#highlights)
-- [Live demo and testing](#live-demo-and-testing)
-- [Screenshots](#screenshots)
-- [Run locally](#run-locally)
-- [Demo accounts](#demo-accounts)
-- [Automated tests](#automated-tests)
-- [Configuration and deployment](#configuration-and-deployment)
-- [Documentation](#documentation)
+[Sign-in screen](./login-light.png) · [Product catalogue in dark mode](./catalogue-dark.png) · [Alternate sign-in layout](./login-premium.png)
 
-## Highlights
+## Why I built it
 
-- Employee, Manager, and Administrator dashboards with role-scoped access
-- Product catalogue, cart, and purchase-request checkout
-- Multi-stage approvals with budget and inventory reservations
-- Integer-paise purchase calculations and INR formatting
-- Rule-based risk scoring, duplicate/split-purchase indicators, and audit history
-- Policy simulation, analytics, notifications, and a JSON API
-- CSRF-protected HTML forms and automated tests across business rules, API, database, integration, and browser flows
+I wanted to understand how a purchasing system handles exceptions. If a department has ₹50,000 left, should a ₹50,001 request go to a Manager or be blocked? What happens to reserved stock when a request is rejected?
 
-## Live demo and testing
+[CDW's public description of its Purchase Authorization System](https://www.cdw.com/content/cdw/en/why-cdw/my-cdw-account/pas.html) inspired the project. OrderCheck is an independent portfolio project. Its policies, thresholds, and sample data are fictional; it is not affiliated with CDW.
 
-**Live application:** [https://ordercheck-six.vercel.app/login](https://ordercheck-six.vercel.app/login)
+## Quality assurance
 
-### Live availability smoke check
+The following figures are from the recorded local run on **December 24, 2026**:
 
-Read-only HTTP smoke checks were run on **December 24, 2026**:
+| Measure | Recorded result |
+|---|---:|
+| Automated tests passed | **165** |
+| Failed, errors, skipped, or xfailed | **0** |
+| Python statement coverage | **82.0%** |
+| Selenium/Chrome browser tests passed | **6** |
 
-| Check | Result |
+Statement coverage measures the share of executable Python statements exercised. It is not a measure of business-requirement coverage. See the [final test summary](./FINAL_TEST_SUMMARY.md) and [regression results](./REGRESSION_RESULTS.md) for the recorded evidence. Run the suite locally to measure your checkout.
+
+| Test area | What it covers |
+|---|---|
+| Business rules | Approval thresholds, budget limits, duplicate orders, and split purchases |
+| API | Request validation, response status, and resulting order state |
+| Database | Order totals, inventory reservations, and budget balances |
+| Integration | Checkout, approval decisions, and audit records |
+| Browser | User journeys through the Flask interface using Selenium and Chrome |
+
+**Review the evidence:** [Test strategy](./docs/test_strategy.md) · [Defect report](./DEFECT_REPORT.md) · [Requirements traceability matrix](./requirements_traceability.xlsx) · [QA progress](./QA_PROGRESS.md) · [Runtime validation report](./docs/runtime-validation-report.md)
+
+### A boundary case to reproduce
+
+An earlier simulator check showed a request of **₹35,80,571** against **₹35,80,570** in available budget. Under the budget-first rule, the expected result is to block the request and report the ₹1 shortfall—not recommend an approval tier.
+
+To explore the same boundary with another dataset, note the current available balance and simulate a request exactly ₹1 higher. Confirm the shortfall and verify that simulation leaves the budget, stock, and order count unchanged. Test the actual checkout path separately in an isolated local database.
+
+### Approval scenarios
+
+These examples assume sufficient budget and stock, a low risk score, and no duplicate or split-purchase flag. The active policy or an escalation flag can change the result.
+
+| Purchase amount or condition | Expected decision |
+|---|---|
+| ₹49,999 | Eligible for automatic approval |
+| ₹50,000 | Eligible for automatic approval |
+| ₹50,001 | Manager review |
+| ₹99,999 | Manager review |
+| ₹1,00,000 | Manager review |
+| ₹1,00,001 | Manager review followed by senior approval |
+| Available budget exceeded by ₹1 | Block before approval thresholds |
+| Potential split detected for an otherwise auto-eligible request | Manager review |
+| Requester attempts to approve their own order | Deny the action |
+
+Check the active policy version before comparing results. See [business rules](./docs/business_rules.md).
+
+## Explore the live application
+
+1. **Employee:** Open the [live demo](https://ordercheck-six.vercel.app/login), select Employee, and review the available budget. Open the purchase simulator and compare ₹50,000 with ₹50,001 when the budget allows both scenarios.
+2. **Employee:** Choose an in-stock item, add it to the cart, and review the projected balance. To try approvals, submit a fictional request within budget that requires review. Note its reference.
+3. **Manager:** Sign out or use a separate browser profile. Select Manager, locate the eligible request, review its amount, risk indicators, and justification, then approve or reject it with a reason.
+4. **Administrator:** Inspect analytics, policy administration, and audit history. A request above the senior threshold requires an eligible Administrator for the senior stage.
+5. **Employee:** Reopen the request and compare its status, timeline, and budget impact with the decision.
+
+Submitting, approving, or rejecting requests changes shared demo data. Use fictional data only. For repeatable end-to-end tests, use a fresh local database.
+
+### Live availability
+
+Read-only HTTP smoke checks were recorded on **December 24, 2026**:
+
+| Request | Observed result |
 |---|---|
 | `GET /login` | **PASS** — HTTP 200 |
-| `GET /` while signed out | **PASS** — redirected to the login page |
+| `GET /` while signed out | **PASS** — redirected to sign-in |
 | `GET /demo/employee` | **PASS** — redirected to the dashboard |
 | `GET /demo/manager` | **PASS** — redirected to the dashboard |
 | `GET /demo/administrator` | **PASS** — redirected to the dashboard |
 
-These checks verify public availability and demo-login routing only. They are not a claim that every browser workflow or data-persistence scenario has been tested against Vercel.
+These checks establish availability and demo-login routing only. They do not establish that a complete purchase and approval workflow passed on Vercel.
 
-### Manual live workflow
+## Implementation
 
-1. Open the [live login page](https://ordercheck-six.vercel.app/login) and choose **Employee**.
-2. Browse the catalogue, add a fictional product to the cart, and submit a request with a fictional justification.
-3. Open a separate browser session or sign out, then choose **Manager** and visit the approval queue. Review an eligible pending request and approve it or reject it with a reason.
-4. Return to the Employee role and inspect the request in the order list. Its status and history should reflect the decision. Lower-value requests may be automatically approved according to the active policy.
-5. Choose **Administrator** to explore analytics, catalogue and policy administration, and the audit page.
+| Layer | Technology and responsibility |
+|---|---|
+| Interface | Jinja2, HTML, CSS, and JavaScript for the catalogue, cart, dashboards, and simulator |
+| Application | Python, Flask, Flask-Login, and Flask-WTF for sessions, role-based workflows, JSON endpoints, and CSRF-protected forms |
+| Storage | Flask-SQLAlchemy and SQLite for orders, approvals, budgets, stock, and audit history |
+| Testing | pytest, pytest-cov, pytest-html, Requests, and Selenium |
 
-Submitting or deciding on a request changes shared demonstration data. Keep any test data fictional; it may be visible to other visitors or disappear when the serverless instance restarts.
+- **Money:** The server calculates totals in integer paise and displays amounts in Indian rupees.
+- **Reservations:** Budget and stock are reserved while a request awaits a decision.
+- **Risk indicators:** Rules flag similar orders and possible split purchases for review; a reviewer decides on further action.
+- **Traceability:** Order history and audit records help reviewers reconstruct decisions. Policy simulation lets Administrators explore proposed changes.
 
-## Screenshots
-
-![OrderCheck procurement analytics](./analytics-light.png)
-
-Additional views: [login](./login-light.png), [catalogue](./catalogue-dark.png), and [alternate login theme](./login-premium.png).
-
-## Technology
-
-- Python 3.14 runtime, Flask, Flask-Login, Flask-SQLAlchemy, and Flask-WTF
-- SQLAlchemy and SQLite
-- Jinja templates and vanilla JavaScript
-- pytest, pytest-cov, pytest-html, Requests, and Selenium
+[Architecture](./docs/architecture.md) · [Application inventory](./docs/application_inventory.md) · [Database schema](./docs/database_schema.md) · [API documentation](./docs/api_documentation.md)
 
 ## Run locally
 
-### Windows (PowerShell)
+Install Git and Python with pip and virtual-environment support. Python 3.14 is the configured Vercel runtime. Install Chrome to run the Selenium browser tests.
+
+### Windows PowerShell
 
 ```powershell
 git clone https://github.com/Monicamathursivakumar/ordercheck.git
 Set-Location ordercheck
-py -m venv .venv
+py -3.14 -m venv .venv
 .\.venv\Scripts\python.exe -m pip install -r requirements.txt
 New-Item -ItemType Directory -Force instance | Out-Null
 .\.venv\Scripts\python.exe scripts\seed_data.py
 .\.venv\Scripts\python.exe run.py
 ```
-
-Open [http://127.0.0.1:5000/login](http://127.0.0.1:5000/login). The seed script is safe to rerun; if users already exist, it leaves the database unchanged.
 
 ### macOS and Linux
 
@@ -90,59 +125,82 @@ Open [http://127.0.0.1:5000/login](http://127.0.0.1:5000/login). The seed script
 git clone https://github.com/Monicamathursivakumar/ordercheck.git
 cd ordercheck
 python3 -m venv .venv
-source .venv/bin/activate
-python -m pip install -r requirements.txt
+.venv/bin/python -m pip install -r requirements.txt
 mkdir -p instance
-python scripts/seed_data.py
-python run.py
+.venv/bin/python scripts/seed_data.py
+.venv/bin/python run.py
 ```
 
-## Demo accounts
+Open [http://127.0.0.1:5000/login](http://127.0.0.1:5000/login). The seed script leaves an existing database unchanged when users already exist. Stop the server with **Ctrl+C**.
 
-The local seed script creates these manual sign-in accounts:
+### Local demo accounts
 
-| Role | Email |
+Choose a role on the sign-in page or use the seeded credentials:
+
+| Role | Local email |
 |---|---|
 | Employee | `employee@ordercheck.local` |
 | Manager | `manager@ordercheck.local` |
 | Administrator | `administrator@ordercheck.local` |
 
-All use the sample password `OrderCheck123!`. The login page also provides role-based demo buttons. These credentials are for fictional demonstration data only.
+All three use the sample password `OrderCheck123!`. These credentials are for fictional local accounts only.
 
-## Automated tests
+## Run the automated tests
 
-On Windows, install the test dependencies and run the project test suite:
+Use the virtual environment created above. Selenium Manager resolves the Chrome driver and may need network access on the first run.
+
+**Windows PowerShell**
 
 ```powershell
 .\.venv\Scripts\python.exe -m pip install -r requirements-test.txt
 .\.venv\Scripts\python.exe run_tests.py -q
 ```
 
-The suite covers business rules, API behavior, database integrity, integration workflows, and Selenium browser journeys. Browser tests require Chrome; Selenium Manager resolves the driver. Test reports are written under `qa\reports\` and screenshots under `qa\screenshots\`.
+**macOS and Linux**
+
+```bash
+.venv/bin/python -m pip install -r requirements-test.txt
+.venv/bin/python run_tests.py -q
+```
+
+Generated reports are written under `qa/reports/`; browser evidence is written under `qa/screenshots/`. Compare failures, errors, and skipped tests separately when reviewing runs.
+
+### Local QA dashboard
+
+Enable the dashboard in the same terminal used to start Flask.
+
+**Windows PowerShell**
+
+```powershell
+$env:ORDERCHECK_QA_DASHBOARD = "1"
+.\.venv\Scripts\python.exe run.py
+```
+
+**macOS and Linux**
+
+```bash
+ORDERCHECK_QA_DASHBOARD=1 .venv/bin/python run.py
+```
+
+Sign in locally as Administrator and open [http://127.0.0.1:5000/qa-dashboard](http://127.0.0.1:5000/qa-dashboard). This route is restricted to local Administrator requests and is intentionally unavailable on the public deployment.
 
 ## Configuration and deployment
 
-Configuration is read from environment variables:
-
-| Variable | Description |
+| Environment variable | Purpose |
 |---|---|
-| `SECRET_KEY` | Required on Vercel. Configure a strong secret in the hosting provider; never commit it. Local development has a development-only fallback. |
-| `DATABASE_URL` | Optional SQLAlchemy database URL. Local default: `instance/ordercheck.db`. Vercel default: temporary `/tmp/ordercheck.db`. |
-| `ORDERCHECK_DEMO_LOGIN` | Set to `1` to enable role-based demo login. Defaults to enabled locally and disabled on Vercel. |
-| `ORDERCHECK_QA_DASHBOARD` | Set to `1` to enable the QA dashboard. It is restricted to local Administrator requests. |
+| `SECRET_KEY` | Required on Vercel. Configure it privately in the hosting environment. The development fallback is for local use only. |
+| `DATABASE_URL` | Optional database connection URL. Local default: `instance/ordercheck.db`. Vercel default: temporary SQLite storage at `/tmp/ordercheck.db`. |
+| `ORDERCHECK_DEMO_LOGIN` | Set to `1` to enable role selection. Enabled by default locally; explicitly enabled for the public demo. |
+| `ORDERCHECK_QA_DASHBOARD` | Set to `1` for local Administrator access to QA results. Keep disabled on public deployments. |
 
-To enable the QA dashboard during local PowerShell development, set `$env:ORDERCHECK_QA_DASHBOARD="1"` before starting the app, then visit `/qa-dashboard` as an Administrator.
-
-The Vercel function entrypoint is [`api/index.py`](./api/index.py). The Vercel project is connected to this repository and deploys from `main`. Its `SECRET_KEY` is configured privately, and demo login is enabled for the public preview.
-
-**Deployment limitation:** Vercel's `/tmp` SQLite storage is not durable or shared production storage. Data can reset or differ between serverless instances. This deployment is for demonstration only; production use requires durable database infrastructure and appropriate configuration.
+Vercel deploys from `main` using the Flask function entrypoint [`api/index.py`](./api/index.py). The public installation is a demonstration environment: its temporary SQLite database can reset or differ between instances. Persistent production use requires durable storage, private credentials, and removal of public demo access.
 
 ## Documentation
 
+- [Test strategy](./docs/test_strategy.md)
+- [Runtime validation report](./docs/runtime-validation-report.md)
 - [Architecture](./docs/architecture.md)
 - [Application inventory](./docs/application_inventory.md)
 - [Business rules](./docs/business_rules.md)
 - [Database schema](./docs/database_schema.md)
 - [API documentation](./docs/api_documentation.md)
-- [Test strategy](./docs/test_strategy.md)
-- [Runtime validation report](./docs/runtime-validation-report.md)
