@@ -1,0 +1,90 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}OrderCheck{% endblock %}</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/app.css') }}">
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js" defer></script>
+  <script src="{{ url_for('static', filename='js/currency.js') }}" defer></script>
+  <script src="{{ url_for('static', filename='js/app.js') }}" defer></script>
+</head>
+<body>
+{% if current_user.is_authenticated %}
+<aside class="sidebar" id="sidebar">
+  <a class="brand" href="{{ url_for('main.dashboard') }}" aria-label="OrderCheck dashboard">
+    <span class="brand-mark" aria-hidden="true"><span></span></span>
+    <span>Order<span>Check</span></span>
+  </a>
+  <nav class="side-nav" aria-label="Primary navigation">
+    <div class="nav-group"><p>WORKSPACE</p>
+      <a href="{{ url_for('main.dashboard') }}"><span class="nav-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m3 10 9-7 9 7v10a1 1 0 0 1-1 1h-5v-7H9v7H4a1 1 0 0 1-1-1z"/></svg></span><span>Overview</span></a>
+      <a href="{{ url_for('catalogue.products') }}"><span class="nav-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg></span><span>Product catalogue</span></a>
+      <a href="{{ url_for('cart.view_cart') }}" data-testid="cart-nav"><span class="nav-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 4h2l2.2 11.2a2 2 0 0 0 2 1.6h8.7a2 2 0 0 0 2-1.6L21 8H6"/><circle cx="10" cy="20" r="1"/><circle cx="18" cy="20" r="1"/></svg></span><span>Shopping cart</span></a>
+    </div>
+    <div class="nav-group"><p>PROCUREMENT</p>
+      <a href="{{ url_for('orders.list_orders') }}"><span class="nav-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 3h8l4 4v14H7z"/><path d="M15 3v5h5M10 12h6M10 16h6"/></svg></span><span>Purchase requests</span></a>
+      {% if current_user.role_name in ('Manager','Administrator') %}
+      <a href="{{ url_for('approvals.queue') }}"><span class="nav-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12 4 4L19 6"/><circle cx="12" cy="12" r="9"/></svg></span><span>Approval centre</span></a>
+      {% endif %}
+      <a href="{{ url_for('main.budget') }}"><span class="nav-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="15" rx="2"/><path d="M3 10h18M7 15h4"/></svg></span><span>Budget management</span></a>
+      <a href="{{ url_for('main.simulator') }}"><span class="nav-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 18h4l3-12 3 12 3-8 3 8"/></svg></span><span>Purchase simulator</span></a>
+    </div>
+    <div class="nav-group"><p>INTELLIGENCE</p>
+      <a href="{{ url_for('main.insights') }}"><span class="nav-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m12 3 1.9 5.8L20 11l-6.1 2.2L12 19l-2-5.8L4 11l6-2.2z"/><path d="m19 14 1 2.5 2 1-2 1-1 2.5-1-2.5-2-1 2-1z"/></svg></span><span>OrderCheck Insights</span></a>
+      <a href="{{ url_for('main.analytics') }}"><span class="nav-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 19V5M4 19h17"/><path d="m7 15 4-4 3 2 5-6"/></svg></span><span>Analytics</span></a>
+    </div>
+    {% if current_user.role_name == 'Administrator' %}
+    <div class="nav-group"><p>ADMINISTRATION</p>
+      <a href="{{ url_for('admin.products') }}"><span class="nav-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m12 3 8 4v10l-8 4-8-4V7z"/><path d="m4 7 8 4 8-4M12 11v10"/></svg></span><span>Manage products</span></a>
+      <a href="{{ url_for('admin.policies') }}"><span class="nav-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v2M12 19v2M3 12h2M19 12h2M5.6 5.6 7 7m10 10 1.4 1.4m0-12.8L17 7M7 17l-1.4 1.4"/><circle cx="12" cy="12" r="5"/></svg></span><span>Policy sandbox</span></a>
+      <a href="{{ url_for('admin.audit') }}"><span class="nav-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 6h13M8 12h13M8 18h13"/><circle cx="3" cy="6" r="1"/><circle cx="3" cy="12" r="1"/><circle cx="3" cy="18" r="1"/></svg></span><span>Audit logs</span></a>
+      {% if config.QA_DASHBOARD_ENABLED %}<a href="{{ url_for('qa_dashboard.dashboard') }}">Quality dashboard</a>{% endif %}
+    </div>
+    {% endif %}
+  </nav>
+  <a class="logout" href="{{ url_for('auth.logout') }}"><span class="nav-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 17l5-5-5-5M15 12H3"/><path d="M12 3h7a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-7"/></svg></span><span>Logout</span></a>
+</aside>
+<div class="app-shell">
+  <header class="topbar">
+    <button class="icon-button" id="sidebar-toggle" aria-label="Toggle navigation" aria-expanded="true">☰</button>
+    <form action="{{ url_for('main.search') }}" class="global-search" role="search">
+      <input name="q" placeholder="Search products or orders…" aria-label="Global search" data-testid="global-search">
+      <span>Ctrl K</span>
+    </form>
+    <div class="topbar-actions">
+      <span class="department-chip">{{ current_user.department.code }}</span>
+      <a class="icon-button badge-link" href="{{ url_for('cart.view_cart') }}" aria-label="Shopping cart, {{ cart_count }} items">◫{% if cart_count %}<b>{{ cart_count }}</b>{% endif %}</a>
+      <button class="icon-button theme-toggle" type="button" aria-label="Toggle dark mode">◐</button>
+      <a class="icon-button badge-link" href="{{ url_for('main.notifications') }}" aria-label="Notifications, {{ unread_count }} unread">●{% if unread_count %}<b>{{ unread_count }}</b>{% endif %}</a>
+      <div class="user-chip"><strong>{{ current_user.name }}</strong><small>{{ current_user.role_name }}</small></div>
+    </div>
+  </header>
+  <dialog class="command-palette" id="command-palette" aria-label="Command palette">
+    <form action="{{ url_for('main.search') }}" class="palette-search"><span aria-hidden="true">⌕</span><input id="palette-query" name="q" placeholder="Search products, orders and pages…" autocomplete="off"><kbd>ESC</kbd></form>
+    <p class="palette-label">QUICK ACTIONS</p>
+    <div class="palette-options" id="palette-options">
+      <a href="{{ url_for('main.dashboard') }}">Overview <kbd>G O</kbd></a>
+      <a href="{{ url_for('catalogue.products') }}">Product catalogue <kbd>G P</kbd></a>
+      <a href="{{ url_for('cart.view_cart') }}">Shopping cart</a>
+      <a href="{{ url_for('orders.list_orders') }}">Purchase requests</a>
+      <a href="{{ url_for('main.simulator') }}">Purchase simulator</a>
+      <a href="{{ url_for('main.analytics') }}">Analytics</a>
+      <button type="button" class="palette-theme">Switch light / dark theme</button>
+    </div>
+    <div class="palette-footer">↑↓ Navigate <span>↵ Open</span> <span>Ctrl K Close</span></div>
+  </dialog>
+{% endif %}
+  <main class="{% if current_user.is_authenticated %}content{% else %}standalone{% endif %}">
+    {% with messages = get_flashed_messages(with_categories=true) %}
+      {% if messages %}
+      <div class="flash-stack" aria-live="polite">
+        {% for category,message in messages %}<div class="flash {{ category }}">{{ message }}</div>{% endfor %}
+      </div>
+      {% endif %}
+    {% endwith %}
+    {% block content %}{% endblock %}
+  </main>
+</div>
+</body>
+</html>

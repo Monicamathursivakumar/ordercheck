@@ -1,0 +1,42 @@
+{% extends "base.html" %}
+{% block title %}Procurement analytics · OrderCheck{% endblock %}
+{% block content %}
+<section class="analytics-header">
+  <div><p class="eyebrow">PROCUREMENT INTELLIGENCE</p><h1>Procurement analytics</h1><p class="subtitle">Understand spending patterns, approval efficiency and purchasing behaviour.</p></div>
+  <div class="intro-actions">
+    <a class="button" href="{{ url_for('main.analytics_export', **request.args) }}">↓ Export CSV</a>
+    <button class="button primary" id="presentation-toggle" type="button">Present insights</button>
+  </div>
+</section>
+<form class="analytics-filters" method="get" id="analytics-filters">
+  <label>Period<select name="range" id="analytics-range"><option value="7" {% if selected_range=='7' %}selected{% endif %}>Last 7 days</option><option value="30" {% if selected_range=='30' %}selected{% endif %}>Last 30 days</option><option value="90" {% if selected_range=='90' %}selected{% endif %}>Last 90 days</option><option value="custom" {% if request.args.get('range')=='custom' %}selected{% endif %}>Custom dates</option></select></label>
+  <label class="custom-date">From<input type="date" name="start" value="{{ request.args.get('start', '') }}" aria-label="Start date"></label>
+  <label class="custom-date">To<input type="date" name="end" value="{{ request.args.get('end', '') }}" aria-label="End date"></label>
+  {% if current_user.role_name=='Administrator' %}<label>Department<select name="department"><option value="">All departments</option>{% for department in departments %}<option value="{{ department.id }}" {% if selected_department==department.id|string %}selected{% endif %}>{{ department.name }}</option>{% endfor %}</select></label>{% endif %}
+  <label>Category<select name="category"><option value="">All categories</option>{% for category in categories %}<option value="{{ category.id }}" {% if selected_category==category.id|string %}selected{% endif %}>{{ category.name }}</option>{% endfor %}</select></label>
+  <button class="button primary" type="submit">Apply filters</button><a class="filter-reset" href="{{ url_for('main.analytics') }}">Reset</a>
+</form>
+<section class="metric-grid analytics-kpis">
+  <article class="metric"><span>Total expenditure</span><strong>{{ stats.spend|inr }}</strong><small>Approved orders in range</small></article>
+  <article class="metric"><span>Average order value</span><strong>{{ stats.average|inr }}</strong><small>Across approved requests</small></article>
+  <article class="metric"><span>Purchase requests</span><strong>{{ stats.requests }}</strong><small>Matching selected filters</small></article>
+  <article class="metric"><span>Approval rate</span><strong>{{ stats.approval_rate }}%</strong><small>Of completed decisions</small></article>
+  <article class="metric"><span>Average approval time</span><strong>{% if stats.approval_minutes is not none %}{% if stats.approval_minutes < 1 %}&lt;1 min{% else %}{{ (stats.approval_minutes // 60) }}h {{ (stats.approval_minutes % 60) }}m{% endif %}{% else %}—{% endif %}</strong><small>{% if stats.approval_minutes is not none %}From recorded timestamps{% else %}Not enough completed data{% endif %}</small></article>
+  <article class="metric"><span>Budget utilisation</span><strong>{{ "%.1f"|format(stats.budget_utilisation) }}%</strong><small>Approved spend against allocation</small></article>
+</section>
+<div class="analytics-grid">
+  <article class="panel chart-card chart-wide"><div class="panel-heading"><div><p class="eyebrow">SPEND TREND</p><h2>Monthly expenditure</h2></div><span class="chart-caption">Approved purchases · ₹</span></div><div class="chart-frame"><canvas id="spending-chart" aria-label="Monthly expenditure area chart"></canvas></div></article>
+  <article class="panel chart-card"><div class="panel-heading"><div><p class="eyebrow">REQUEST OUTCOMES</p><h2>Approval distribution</h2></div></div><div class="chart-frame chart-doughnut"><canvas id="status-chart" aria-label="Purchase status distribution"></canvas></div><div class="chart-legend" id="status-legend"></div></article>
+  <article class="panel chart-card"><div class="panel-heading"><div><p class="eyebrow">DEPARTMENT SPEND</p><h2>Spend vs allocation</h2></div></div><div class="chart-frame chart-tall"><canvas id="department-chart" aria-label="Department expenditure and allocated budget"></canvas></div></article>
+  <article class="panel chart-card"><div class="panel-heading"><div><p class="eyebrow">CATEGORY MIX</p><h2>Spend by category</h2></div></div><div class="chart-frame chart-tall"><canvas id="category-chart" aria-label="Approved expenditure by product category"></canvas></div></article>
+  <article class="panel chart-card"><div class="panel-heading"><div><p class="eyebrow">PURCHASE RISK</p><h2>Risk distribution</h2></div></div><div class="chart-frame chart-doughnut"><canvas id="risk-chart" aria-label="Purchase risk classification"></canvas></div></article>
+</div>
+<section class="panel top-products-panel"><div class="panel-heading"><div><p class="eyebrow">MOST ORDERED</p><h2>Top purchased products</h2></div></div>
+  {% if data.topProducts %}<div class="table-wrap"><table><thead><tr><th>Product</th><th>Units</th><th>Approved spend</th></tr></thead><tbody>{% for item in data.topProducts %}<tr><td>{{ item.name }}</td><td>{{ item.quantity }}</td><td>{{ item.amount|inr }}</td></tr>{% endfor %}</tbody></table></div>{% else %}<div class="empty-state"><strong>No approved product purchases in this period</strong><p>Try a wider date range or clear filters.</p></div>{% endif %}
+</section>
+<details class="panel data-accessible"><summary>Accessible chart data and matching requests</summary>
+  <div class="table-wrap"><table><thead><tr><th>Request</th><th>Department</th><th>Status</th><th>Amount</th><th>Risk</th><th>Created</th></tr></thead><tbody>{% for order in orders %}<tr data-order-status="{{ 'Approved' if order.status in ('Approved','Automatically Approved') else order.status }}"><td><a href="{{ url_for('orders.detail', order_id=order.id) }}">{{ order.order_number }}</a></td><td>{{ order.department.name }}</td><td>{{ order.status }}</td><td>{{ order.total_paise|inr }}</td><td>{{ order.risk_score }}</td><td>{{ order.created_at.strftime('%d %b %Y') }}</td></tr>{% else %}<tr><td colspan="6">No requests match the selected range.</td></tr>{% endfor %}</tbody></table></div>
+</details>
+<div class="presentation-exit" id="presentation-exit"><button class="button primary" type="button">Exit presentation <span aria-hidden="true">×</span></button></div>
+<script id="analytics-data" type="application/json">{{ data|tojson }}</script>
+{% endblock %}

@@ -1,0 +1,6 @@
+{% extends "base.html" %}
+{% block title %}OrderCheck Insights{% endblock %}
+{% block content %}
+<div class="page-heading"><div><p class="eyebrow">RULE-BASED LOCAL ASSISTANT</p><h1>OrderCheck Insights</h1></div></div>
+<section class="panel insight-panel"><form method="post" class="global-search"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input name="question" value="{{ question }}" placeholder="Ask about budget, stock or approvals"><button class="button" type="submit">Ask</button></form>{% if answer %}<article class="insight-answer"><p class="eyebrow">ANSWER</p><p>{{ answer }}</p></article>{% endif %}<div class="demo-actions"><a href="{{ url_for('main.budget') }}">How much budget is remaining?</a><a href="{{ url_for('main.notifications') }}">Which requests are overdue?</a><a href="{{ url_for('catalogue.products') }}">Which products are in stock?</a></div></section>
+{% endblock %}

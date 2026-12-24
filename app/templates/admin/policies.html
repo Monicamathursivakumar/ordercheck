@@ -1,0 +1,83 @@
+{% extends "base.html" %}
+{% block title %}Policy sandbox · OrderCheck{% endblock %}
+{% block content %}
+<div class="page-heading"><div><p class="eyebrow">ADMINISTRATION</p><h1>Policy sandbox</h1></div></div>
+{% if simulation_error %}<p class="flash danger" role="alert">{{ simulation_error }}</p>{% endif %}
+<section class="detail-layout">
+  <article class="panel">
+    <p class="eyebrow">ACTIVE POLICY</p>
+    {% if active %}
+    <div class="summary-row"><span>Version</span><strong>v{{ active.version }}</strong></div>
+    <div class="summary-row"><span>Automatic limit</span><strong>{{ active.auto_limit_paise|inr }}</strong></div>
+    <div class="summary-row"><span>Senior limit</span><strong>{{ active.senior_limit_paise|inr }}</strong></div>
+    <div class="summary-row"><span>Split window</span><strong>{{ active.split_window_hours }} hours</strong></div>
+    <div class="summary-row"><span>Duplicate window</span><strong>{{ active.duplicate_window_hours }} hours</strong></div>
+    <div class="summary-row"><span>High-risk threshold</span><strong>{{ active.high_risk_threshold }} / 100</strong></div>
+    {% else %}<p>No active policy is configured.</p>{% endif %}
+  </article>
+  <article class="panel">
+    <p class="eyebrow">PROPOSED CONFIGURATION</p>
+    <form method="post" action="{{ url_for('admin.policies') }}" class="form-grid">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <label>Automatic limit (₹)<input name="auto_limit" type="number" min="0.01" step="0.01" value="{{ proposed.auto_limit_paise|rupees_input }}" required></label>
+      <label>Senior limit (₹)<input name="senior_limit" type="number" min="0.01" step="0.01" value="{{ proposed.senior_limit_paise|rupees_input }}" required></label>
+      <label>Split window (hours)<input name="split_window" type="number" min="1" max="8760" value="{{ proposed.split_window_hours }}" required></label>
+      <label>Duplicate window (hours)<input name="duplicate_window" type="number" min="1" max="8760" value="{{ proposed.duplicate_window_hours }}" required></label>
+      <label>High-risk threshold<input name="risk_threshold" type="number" min="1" max="100" value="{{ proposed.high_risk_threshold }}" required></label>
+      <div class="approval-card-actions">
+        <button class="button primary" type="submit" formaction="{{ url_for('admin.simulate_policy') }}">Simulate changes</button>
+        <button class="button danger" type="submit">Activate policy</button>
+        {% if simulation %}<a class="text-link" href="{{ url_for('admin.policies') }}">Reset simulation</a>{% endif %}
+      </div>
+    </form>
+    <small>Simulation replays stored purchase totals and risk signals. It does not save the proposed settings or modify past purchases.</small>
+  </article>
+</section>
+
+{% if simulation %}
+<section class="panel policy-simulation" id="policy-simulation" aria-labelledby="policy-simulation-title">
+  <div class="panel-heading">
+    <div><p class="eyebrow">READ-ONLY HISTORICAL REPLAY</p><h2 id="policy-simulation-title">Policy simulation results</h2></div>
+    <span>{{ simulation.orders_evaluated }} historical purchases evaluated</span>
+  </div>
+  <div class="comparison-grid">
+    <article class="comparison-card">
+      <p class="eyebrow">CURRENT POLICY</p>
+      <strong>v{{ current.version }}</strong>
+      <div class="summary-row"><span>Automatic limit</span><strong>{{ current.auto_limit_paise|inr }}</strong></div>
+      <div class="summary-row"><span>Senior limit</span><strong>{{ current.senior_limit_paise|inr }}</strong></div>
+    </article>
+    <article class="comparison-card proposed">
+      <p class="eyebrow">PROPOSED POLICY</p>
+      <strong>v{{ proposed.version }}</strong>
+      <div class="summary-row"><span>Automatic limit</span><strong>{{ proposed.auto_limit_paise|inr }}</strong></div>
+      <div class="summary-row"><span>Senior limit</span><strong>{{ proposed.senior_limit_paise|inr }}</strong></div>
+    </article>
+  </div>
+  <div class="comparison-grid">
+    <article class="metric"><span>Historical purchase impact</span><strong>{{ simulation.changed_orders }}</strong><small>orders with a different decision tier</small></article>
+    <article class="metric"><span>Additional approvals required</span><strong>{{ simulation.additional_approvals }}</strong><small>additional approval steps in this replay</small></article>
+    <article class="metric"><span>Estimated manager workload</span><strong>{{ simulation.manager_reviews_after * simulation.manager_minutes_per_review }} min</strong><small>{{ simulation.manager_reviews_after }} manager reviews at {{ simulation.manager_minutes_per_review }} min each ({{ '%+d'|format(simulation.additional_manager_minutes) }} min vs current)</small></article>
+  </div>
+  <h3>Before and after</h3>
+  <div class="comparison-chart" role="img" aria-label="Before and after approval decision distribution">
+    {% set chart_max = [simulation.orders_evaluated, 1]|max %}
+    {% for level in ('automatic', 'manager', 'senior') %}
+    <div class="comparison-row">
+      <strong>{{ level|title }}</strong>
+      <div class="bar-pair">
+        <div class="bar-track"><span class="bar before" style="width: {{ simulation.before_counts[level] * 100 // chart_max }}%"></span></div>
+        <span>{{ simulation.before_counts[level] }}</span>
+        <div class="bar-track"><span class="bar after" style="width: {{ simulation.after_counts[level] * 100 // chart_max }}%"></span></div>
+        <span>{{ simulation.after_counts[level] }}</span>
+      </div>
+    </div>
+    {% endfor %}
+    <div class="chart-legend"><span><i class="before"></i>Current</span><span><i class="after"></i>Proposed</span></div>
+  </div>
+  <p class="muted">Split and duplicate flags use recorded audit signals. Time-window changes affect future detection and are not inferred from incomplete historical context.</p>
+</section>
+{% endif %}
+
+<article class="panel"><p class="eyebrow">POLICY HISTORY</p><div class="table-wrap"><table><thead><tr><th>Version</th><th>Automatic</th><th>Senior</th><th>Window</th><th>Status</th></tr></thead><tbody>{% for p in history %}<tr><td>v{{ p.version }}</td><td>{{ p.auto_limit_paise|inr }}</td><td>{{ p.senior_limit_paise|inr }}</td><td>{{ p.split_window_hours }}h</td><td>{{ 'Active' if p.active else 'Archived' }}</td></tr>{% else %}<tr><td colspan="5">No policy history.</td></tr>{% endfor %}</tbody></table></div></article>
+{% endblock %}

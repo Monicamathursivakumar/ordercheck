@@ -1,0 +1,6 @@
+pytest>=8.3
+pytest-cov>=6
+pytest-html>=4.1
+requests>=2.32
+selenium>=4.27
+openpyxl>=3.1

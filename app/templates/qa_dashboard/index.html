@@ -1,0 +1,30 @@
+{% extends "base.html" %}
+{% block title %}Quality engineering · OrderCheck{% endblock %}
+{% block content %}
+<div class="page-heading"><div><p class="eyebrow">LOCAL ADMINISTRATOR VIEW</p><h1>Quality engineering dashboard</h1><p class="muted">Live metrics are read from the latest Pytest evidence in this workspace.</p></div></div>
+<section class="analytics-kpis qa-metrics" aria-label="Pytest metrics">
+  <article class="metric"><span>Total tests</span><strong>{{ data.latest.tests if data.latest.available else 'N/A' }}</strong></article>
+  <article class="metric"><span>Passed tests</span><strong>{{ data.latest.passed if data.latest.available else 'N/A' }}</strong></article>
+  <article class="metric"><span>Failed tests</span><strong>{{ data.latest.failed if data.latest.available else 'N/A' }}</strong></article>
+  <article class="metric"><span>Skipped tests</span><strong>{{ data.latest.skipped if data.latest.available else 'N/A' }}</strong></article>
+  <article class="metric"><span>Execution duration</span><strong>{{ '%.2f s'|format(data.latest.duration_seconds) if data.latest.available else 'N/A' }}</strong></article>
+  <article class="metric"><span>Requirement coverage</span><strong>{{ data.requirement_coverage.percent|string + '%' if data.requirement_coverage else 'N/A' }}</strong><small>{% if data.requirement_coverage %}{{ data.requirement_coverage.covered }} / {{ data.requirement_coverage.total }} traced requirements{% else %}Traceability workbook not available{% endif %}</small></article>
+  <article class="metric"><span>Code coverage</span><strong>{{ '%.1f%%'|format(data.code_coverage) if data.code_coverage is not none else 'N/A' }}</strong><small>Pytest coverage JSON report</small></article>
+  <article class="metric"><span>Defect reports</span><strong>{{ data.defects|length if data.defects is not none else 'N/A' }}</strong><small>{% if data.defects is none %}Defect report not available{% else %}Recorded in DEFECT_REPORT.md{% endif %}</small></article>
+  <article class="metric"><span>Failure screenshots</span><strong>{{ data.screenshots|length }}</strong><small>Sanitized Selenium failure evidence</small></article>
+</section>
+
+<section class="panel">
+  <div class="panel-heading"><div><p class="eyebrow">EXECUTION HISTORY</p><h2>Regression history</h2></div></div>
+  <div class="table-wrap"><table><thead><tr><th>Run</th><th>Total</th><th>Passed</th><th>Failed</th><th>Skipped</th><th>Duration</th></tr></thead><tbody>
+    {% for run in data.history %}<tr><td>{{ run.label }}</td><td>{{ run.tests }}</td><td>{{ run.passed }}</td><td>{{ run.failed }}</td><td>{{ run.skipped }}</td><td>{{ '%.2f s'|format(run.duration_seconds) }}</td></tr>
+    {% else %}<tr><td colspan="6">No JUnit execution history is available.</td></tr>{% endfor %}
+  </tbody></table></div>
+</section>
+
+<section class="panel">
+  <div class="panel-heading"><div><p class="eyebrow">CAPTURED EVIDENCE</p><h2>Failure screenshots</h2></div></div>
+  {% if data.screenshots %}<ul class="qa-evidence-list">{% for image in data.screenshots %}<li><a href="{{ url_for('qa_dashboard.screenshot', filename=image) }}">{{ image }}</a></li>{% endfor %}</ul>
+  {% else %}<p class="muted">No Selenium failure screenshots are currently recorded.</p>{% endif %}
+</section>
+{% endblock %}

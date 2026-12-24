@@ -1,0 +1,29 @@
+{% extends "base.html" %}
+{% block title %}Shopping cart · OrderCheck{% endblock %}
+{% block content %}
+<div class="page-heading"><div><p class="eyebrow">PURCHASE WORKFLOW</p><h1>Review your cart</h1></div></div>
+<section class="checkout-layout">
+  <div class="panel cart-panel">
+    {% if cart.items %}
+    {% for item in cart.items %}
+    <article class="cart-row" data-item-id="{{ item.id }}"><img src="{{ item.product.image_url or '/static/images/products/1.svg' }}" alt="{{ item.product.name }}"><div><p class="category">{{ item.product.category.name }}</p><h3>{{ item.product.name }}</h3><span>{{ item.product.available_stock }} available</span></div><input class="cart-quantity" type="number" min="1" max="{{ item.product.available_stock }}" value="{{ item.quantity }}" data-testid="cart-quantity"><strong>{{ (item.product.unit_price_paise * item.quantity)|inr }}</strong><button class="remove-cart" type="button" aria-label="Remove {{ item.product.name }}">Remove</button></article>
+    {% endfor %}
+    {% else %}<div class="empty-state"><strong>Your cart is empty</strong><p><a href="{{ url_for('catalogue.products') }}">Browse products</a></p></div>{% endif %}
+  </div>
+  <aside class="panel order-summary">
+    <p class="eyebrow">ORDER SUMMARY</p><h2>{{ total|inr }}</h2>
+    <div class="summary-row"><span>Current budget</span><strong>{{ budget.allocated_paise|inr }}</strong></div>
+    <div class="summary-row"><span>Committed & reserved</span><strong>{{ (budget.approved_paise + budget.reserved_paise)|inr }}</strong></div>
+    {% set projected_remaining = budget.available_paise - total %}
+    <div class="summary-row"><span>Projected remaining</span><strong data-testid="budget-remaining">{{ (projected_remaining if projected_remaining > 0 else 0)|inr }}</strong></div>
+    {% if cart.items %}
+    <form method="post" action="{{ url_for('cart.checkout') }}">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <input type="hidden" name="idempotency_key" value="{{ range(1000000,9999999)|random }}">
+      <label>Business justification<textarea name="justification" required minlength="10" placeholder="Explain the operational need" data-testid="order-justification"></textarea></label>
+      <button class="button primary wide" type="submit" data-testid="checkout-button">Submit purchase request</button>
+    </form>
+    {% endif %}
+  </aside>
+</section>
+{% endblock %}

@@ -1,0 +1,9 @@
+{% extends "base.html" %}
+{% block title %}Purchase requests · OrderCheck{% endblock %}
+{% block content %}
+<div class="page-heading"><div><p class="eyebrow">PURCHASE HISTORY</p><h1>Purchase requests</h1></div></div>
+<form class="catalogue-toolbar" method="get"><select name="status"><option value="">All statuses</option>{% for s in ['Submitted','Pending Manager','Pending Senior','Approved','Automatically Approved','Rejected','Cancelled','Additional Information'] %}<option value="{{ s }}" {% if request.args.get('status')==s %}selected{% endif %}>{{ s }}</option>{% endfor %}</select><button class="button">Filter</button></form>
+{% if orders %}
+<div class="table-wrap panel"><table><thead><tr><th>Request</th><th>Status</th><th>Total</th><th>Risk</th><th>Policy</th><th>Submitted</th></tr></thead><tbody>{% for order in orders %}<tr><td><a href="{{ url_for('orders.detail', order_id=order.id) }}"><strong>{{ order.order_number }}</strong></a></td><td><span class="status {{ order.status.lower().replace(' ','-') }}">{{ order.status }}</span></td><td>{{ order.total_paise|inr }}</td><td>{{ order.risk_score }}</td><td>v{{ order.policy_version }}</td><td>{{ order.created_at.strftime('%d %b %Y') }}</td></tr>{% endfor %}</tbody></table></div>
+{% else %}<div class="empty-state"><strong>No purchase requests</strong><p>Your submitted requests will appear here.</p></div>{% endif %}
+{% endblock %}

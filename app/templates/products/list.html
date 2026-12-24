@@ -1,0 +1,24 @@
+{% extends "base.html" %}
+{% block title %}Product catalogue · OrderCheck{% endblock %}
+{% block content %}
+<div class="page-heading"><div><p class="eyebrow">MARKETPLACE</p><h1>Technology catalogue</h1></div></div>
+<form class="catalogue-toolbar" method="get">
+  <input name="q" value="{{ request.args.get('q','') }}" placeholder="Search products" data-testid="product-search">
+  <select name="category" aria-label="Category"><option value="">All categories</option>{% for c in categories %}<option value="{{ c.name }}" {% if request.args.get('category')==c.name %}selected{% endif %}>{{ c.name }}</option>{% endfor %}</select>
+  <select name="brand" aria-label="Brand"><option value="">All brands</option>{% for b in brands %}<option {% if request.args.get('brand')==b %}selected{% endif %}>{{ b }}</option>{% endfor %}</select>
+  <select name="sort" aria-label="Sort"><option value="name">Name</option><option value="price_low">Price: low to high</option><option value="price_high">Price: high to low</option><option value="stock">Availability</option></select>
+  <button class="button">Apply</button><a class="text-link" href="{{ url_for('catalogue.products') }}">Reset</a>
+</form>
+{% if products %}
+<div class="product-grid catalogue-grid">
+  {% for product in products %}
+  <article class="product-card">
+    <div class="product-image"><img src="{{ product.image_url or '/static/images/products/1.svg' }}" alt="{{ product.name }}" loading="lazy"></div>
+    <div class="product-card-body"><p class="category">{{ product.category.name }}</p><h3><a href="{{ url_for('catalogue.product_detail', product_id=product.id) }}">{{ product.name }}</a></h3><div class="product-meta"><strong>{{ product.unit_price_paise|inr }}</strong><span>{{ product.available_stock }} in stock</span></div>
+      <button class="button small add-cart-js" type="button" data-product-id="{{ product.id }}" data-testid="add-to-cart">Add to cart</button>
+    </div>
+  </article>
+  {% endfor %}
+</div>
+{% else %}<div class="empty-state"><strong>No products found</strong><p>Try changing or resetting your filters.</p></div>{% endif %}
+{% endblock %}

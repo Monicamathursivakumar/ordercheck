@@ -1,0 +1,10 @@
+{% extends "base.html" %}
+{% block title %}{{ product.name }} · OrderCheck{% endblock %}
+{% block content %}
+<div class="breadcrumb"><a href="{{ url_for('catalogue.products') }}">Catalogue</a> / {{ product.category.name }}</div>
+<section class="product-detail">
+  <div class="detail-image"><img src="{{ product.image_url or '/static/images/products/1.svg' }}" alt="{{ product.name }}"></div>
+  <div class="detail-copy"><p class="category">{{ product.brand }} · {{ product.category.name }}</p><h1>{{ product.name }}</h1><p>{{ product.description }}</p><strong class="detail-price">{{ product.unit_price_paise|inr }}</strong><div class="stock-line"><span>Available stock</span><strong>{{ product.available_stock }}</strong></div><div class="stock-line"><span>Warranty</span><strong>{{ product.warranty_months }} months</strong></div><button class="button primary add-cart-js" type="button" data-product-id="{{ product.id }}" data-testid="add-to-cart">Add to cart</button></div>
+</section>
+<section><div class="section-heading"><div><p class="eyebrow">ALTERNATIVES</p><h2>Similar products</h2></div></div><div class="product-grid">{% for alt in alternatives %}<article class="product-card"><div class="product-image"><img src="{{ alt.image_url or '/static/images/products/1.svg' }}" alt="{{ alt.name }}"></div><div class="product-card-body"><h3><a href="{{ url_for('catalogue.product_detail', product_id=alt.id) }}">{{ alt.name }}</a></h3><strong>{{ alt.unit_price_paise|inr }}</strong></div></article>{% endfor %}</div></section>
+{% endblock %}

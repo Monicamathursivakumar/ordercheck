@@ -1,0 +1,6 @@
+{% extends "base.html" %}
+{% block title %}Budget management · OrderCheck{% endblock %}
+{% block content %}
+<div class="page-heading"><div><p class="eyebrow">SPENDING CONTROL</p><h1>Department budgets</h1></div></div>
+<div class="budget-grid">{% for dept in budgets %}{% set budget=dept.budget %}<article class="panel budget-card"><p class="eyebrow">{{ dept.code }}</p><h2>{{ dept.name }}</h2><div class="budget-figure"><strong>{{ budget.available_paise|inr }}</strong><span>available</span></div>{% set pct=(budget.approved_paise + budget.reserved_paise) * 100 // budget.allocated_paise if budget.allocated_paise else 0 %}<div class="progress"><span style="width: {{ pct }}%"></span></div><div class="summary-row"><span>Allocated</span><strong>{{ budget.allocated_paise|inr }}</strong></div><div class="summary-row"><span>Approved</span><strong>{{ budget.approved_paise|inr }}</strong></div><div class="summary-row"><span>Reserved</span><strong>{{ budget.reserved_paise|inr }}</strong></div></article>{% endfor %}</div>
+{% endblock %}

@@ -1,0 +1,7 @@
+{% extends "base.html" %}
+{% block title %}Search · OrderCheck{% endblock %}
+{% block content %}
+<div class="page-heading"><div><p class="eyebrow">GLOBAL SEARCH</p><h1>Results for “{{ q }}”</h1></div></div>
+<section class="panel search-results"><h2>Products</h2>{% for p in products %}<a href="{{ url_for('catalogue.product_detail', product_id=p.id) }}"><strong>{{ p.name }}</strong><span>{{ p.unit_price_paise|inr }}</span></a>{% else %}<p>No product matches.</p>{% endfor %}</section>
+{% if orders %}<section class="panel search-results"><h2>Purchase requests</h2>{% for o in orders %}<a href="{{ url_for('orders.detail', order_id=o.id) }}"><strong>{{ o.order_number }}</strong><span>{{ o.status }}</span></a>{% endfor %}</section>{% endif %}
+{% endblock %}

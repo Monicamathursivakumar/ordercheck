@@ -1,0 +1,13 @@
+{% extends "base.html" %}
+{% block title %}{{ order.order_number }} · OrderCheck{% endblock %}
+{% block content %}
+<div class="breadcrumb"><a href="{{ url_for('orders.list_orders') }}">Requests</a> / {{ order.order_number }}</div>
+<section class="detail-layout">
+  <div>
+    <div class="page-heading"><div><p class="eyebrow">PURCHASE REQUEST</p><h1>{{ order.order_number }}</h1></div><span class="status {{ order.status.lower().replace(' ','-') }}" data-testid="approval-status">{{ order.status }}</span></div>
+    <article class="panel"><p class="eyebrow">ITEMS</p>{% for item in order.items %}<div class="cart-row detail-row"><div><h3>{{ item.product.name }}</h3><p>{{ item.quantity }} × {{ item.unit_price_paise|inr }}</p></div><strong>{{ item.line_total_paise|inr }}</strong></div>{% endfor %}</article>
+    <article class="panel timeline-panel"><p class="eyebrow">APPROVAL TIMELINE</p><div class="timeline">{% for event in order.history|reverse %}<div class="timeline-event"><span></span><div><strong>{{ event.status }}</strong><small>{{ event.created_at.strftime('%d %b %Y · %H:%M') }} UTC</small>{% if event.comment %}<p>{{ event.comment }}</p>{% endif %}</div></div>{% endfor %}</div></article>
+  </div>
+  <aside class="panel order-summary"><p class="eyebrow">DECISION SUMMARY</p><h2>{{ order.total_paise|inr }}</h2><div class="summary-row"><span>Policy version</span><strong>v{{ order.policy_version }}</strong></div><div class="summary-row"><span>Risk score</span><strong data-testid="risk-score">{{ order.risk_score }} / 100</strong></div><div class="summary-row"><span>Justification</span><p>{{ order.justification }}</p></div>{% if order.requester_id == current_user.id and order.status in ('Submitted','Pending Manager','Pending Senior') %}<form method="post" action="{{ url_for('orders.cancel', order_id=order.id) }}"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input name="reason" placeholder="Cancellation reason"><button class="button danger wide" type="submit">Cancel request</button></form>{% endif %}</aside>
+</section>
+{% endblock %}

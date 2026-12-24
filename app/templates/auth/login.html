@@ -1,0 +1,44 @@
+{% extends "base.html" %}
+{% block title %}Sign in · OrderCheck{% endblock %}
+{% block content %}
+<section class="login-page">
+  <div class="login-story">
+    <a class="brand brand-light" href="#"><span class="brand-mark"><span></span></span><span>Order<span>Check</span></span></a>
+    <div class="story-copy">
+      <p class="eyebrow">INTELLIGENT PROCUREMENT</p>
+      <h1>Every purchase,<br><em>clearly authorised.</em></h1>
+      <p>Plan technology spend, automate approval decisions and keep every stakeholder in the loop.</p>
+      <div class="story-metrics">
+        <div><strong>3-stage</strong><span>approval control</span></div>
+        <div><strong>Real-time</strong><span>budget visibility</span></div>
+        <div><strong>Explainable</strong><span>risk decisions</span></div>
+      </div>
+    </div>
+  </div>
+  <div class="login-panel">
+    <form method="post" class="login-form">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <p class="eyebrow">WELCOME BACK</p>
+      <h2>Sign in to OrderCheck</h2>
+      <label>Email address
+        <input type="email" name="email" required placeholder="name@company.com" data-testid="login-email">
+      </label>
+      <label>Password
+        <div class="password-field">
+          <input type="password" name="password" id="password" required placeholder="Enter your password" data-testid="login-password">
+          <button type="button" id="toggle-password" aria-label="Show password">Show</button>
+        </div>
+      </label>
+      <button class="button primary wide" type="submit" data-testid="login-submit">Sign in</button>
+      <div class="demo-box">
+        <p><strong>Local demonstration mode</strong><span>Explore role-based workflows</span></p>
+        <div class="demo-actions">
+          <a href="{{ url_for('auth.demo', role='employee') }}">Employee</a>
+          <a href="{{ url_for('auth.demo', role='manager') }}">Manager</a>
+          <a href="{{ url_for('auth.demo', role='administrator') }}">Administrator</a>
+        </div>
+      </div>
+    </form>
+  </div>
+</section>
+{% endblock %}

@@ -1,0 +1,6 @@
+{% extends "base.html" %}
+{% block title %}Notifications · OrderCheck{% endblock %}
+{% block content %}
+<div class="page-heading"><div><p class="eyebrow">INBOX</p><h1>Notifications</h1></div><button class="button" id="mark-all-read">Mark all as read</button></div>
+<div class="panel notification-list">{% for note in notifications %}<a class="notification {% if note.unread %}unread{% endif %}" href="{{ note.link or '#' }}"><strong>{{ note.title }}</strong><p>{{ note.message }}</p><small>{{ note.created_at.strftime('%d %b · %H:%M') }}</small></a>{% else %}<div class="empty-state"><strong>No notifications</strong></div>{% endfor %}</div>
+{% endblock %}

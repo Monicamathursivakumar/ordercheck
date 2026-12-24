@@ -1,0 +1,59 @@
+{% extends "base.html" %}
+{% block title %}Dashboard · OrderCheck{% endblock %}
+{% block content %}
+<section class="dashboard-intro">
+  <div>
+    <p class="eyebrow">{{ current_user.department.name }} · {{ today.strftime('%A, %d %B %Y') }}</p>
+    <h1>{{ greeting }}, {{ current_user.name.split()[0] }}</h1>
+    <p class="subtitle">Here is your procurement overview for today.</p>
+  </div>
+  <div class="intro-actions">
+    <a class="button" href="{{ url_for('main.simulator') }}">Simulate purchase</a>
+    <a class="button primary" href="{{ url_for('catalogue.products') }}">＋ New purchase</a>
+  </div>
+</section>
+<section class="wallet" aria-label="Department budget overview">
+  <div class="wallet-copy">
+    <p class="wallet-label">AVAILABLE {{ budget_label|upper }} BUDGET</p>
+    <h2>{{ stats.budget|inr }}</h2>
+    <p class="wallet-department">{{ budget_label }} procurement budget</p>
+    <a href="{{ url_for('main.budget') }}" class="wallet-link">View budget details <span aria-hidden="true">→</span></a>
+  </div>
+  <div class="wallet-summary">
+    <div><span>Total allocated</span><strong>{{ stats.allocated|inr }}</strong></div>
+    <div><span>Approved spend</span><strong>{{ stats.spent|inr }}</strong></div>
+    <div><span>Reserved</span><strong>{{ stats.reserved|inr }}</strong></div>
+    <div class="wallet-progress">
+      <div><span>Budget utilised</span><strong>{{ stats.utilisation }}%</strong></div>
+      <div class="progress"><span style="width: {{ [stats.utilisation, 100]|min }}%"></span></div>
+    </div>
+  </div>
+</section>
+<section class="metric-grid dashboard-kpis">
+  <a class="metric" href="{{ url_for('orders.list_orders') }}"><span>Total requests</span><strong>{{ stats.total }}</strong><small>In your permitted workspace</small></a>
+  <a class="metric" href="{{ url_for('orders.list_orders', status='Pending Manager') }}"><span>Awaiting review</span><strong>{{ stats.pending }}</strong><small>Open purchase decisions</small></a>
+  <a class="metric" href="{{ url_for('orders.list_orders', status='Approved') }}"><span>Approved requests</span><strong>{{ stats.approved }}</strong><small>Completed approval decisions</small></a>
+  <a class="metric" href="{{ url_for('orders.list_orders', status='Rejected') }}"><span>Rejected requests</span><strong>{{ stats.rejected }}</strong><small>Review decision recorded</small></a>
+</section>
+<section class="dashboard-grid">
+  <article class="panel wide">
+    <div class="panel-heading"><div><p class="eyebrow">RECENT ACTIVITY</p><h2>Your purchase requests</h2></div><a href="{{ url_for('orders.list_orders') }}">View all</a></div>
+    {% if orders %}
+    <div class="table-wrap"><table><thead><tr><th>Request</th><th>Status</th><th>Amount</th><th>Submitted</th></tr></thead><tbody>
+      {% for order in orders %}<tr><td><a href="{{ url_for('orders.detail', order_id=order.id) }}"><strong>{{ order.order_number }}</strong></a></td><td><span class="status {{ order.status.lower().replace(' ','-') }}">{{ order.status }}</span></td><td>{{ order.total_paise|inr }}</td><td>{{ order.created_at.strftime('%d %b %Y') }}</td></tr>{% endfor %}
+    </tbody></table></div>
+    {% else %}<div class="empty-state"><strong>No purchases yet</strong><p>Browse the catalogue to create your first request.</p></div>{% endif %}
+  </article>
+  <article class="panel">
+    <div class="panel-heading"><div><p class="eyebrow">NOTIFICATIONS</p><h2>Updates</h2></div><a href="{{ url_for('main.notifications') }}">Inbox</a></div>
+    {% if notifications %}{% for note in notifications %}<a class="notification" href="{{ note.link or url_for('main.notifications') }}"><strong>{{ note.title }}</strong><p>{{ note.message }}</p></a>{% endfor %}
+    {% else %}<div class="empty-state compact"><p>No new notifications.</p></div>{% endif %}
+  </article>
+</section>
+<section>
+  <div class="section-heading"><div><p class="eyebrow">CURATED FOR YOUR TEAM</p><h2>Popular technology</h2></div><a href="{{ url_for('catalogue.products') }}">Explore products</a></div>
+  <div class="product-grid">
+    {% for product in recent %}<article class="product-card"><div class="product-image"><img src="{{ product.image_url or '/static/images/products/1.svg' }}" alt="{{ product.name }}" loading="lazy"></div><div class="product-card-body"><p class="category">{{ product.category.name }}</p><h3>{{ product.name }}</h3><strong>{{ product.unit_price_paise|inr }}</strong><form action="{{ url_for('cart.add_cart_item') }}" method="post"><input type="hidden" name="product_id" value="{{ product.id }}"><input type="hidden" name="quantity" value="1"><button class="button small" type="submit" data-testid="add-to-cart">Add to cart</button></form></div></article>{% endfor %}
+  </div>
+</section>
+{% endblock %}
