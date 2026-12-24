@@ -58,7 +58,7 @@ See `docs/` for business rules, API documentation, database schema, architecture
 
 ## Vercel demo deployment
 
-Vercel uses `run:app` as the Flask entrypoint. Set a strong `SECRET_KEY` in
+Vercel serves the Flask app from `api/index.py`. Set a strong `SECRET_KEY` in
 the Vercel project environment before deployment. Demo login is disabled by
 default on Vercel; do not seed the local demonstration accounts into a public
 deployment. The default Vercel database is SQLite under `/tmp` and is
