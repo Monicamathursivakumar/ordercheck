@@ -10,3 +10,5 @@ qa/reports/
 qa/screenshots/
 .github/modernize/.runtime/
 test-results/
+.vercel
+.env*
